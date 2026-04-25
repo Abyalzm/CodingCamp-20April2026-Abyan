@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task List Component Tests</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    h1 {
+      color: #333;
+      border-bottom: 3px solid #4a90e2;
+      padding-bottom: 10px;
+    }
+    .test-suite {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .test-suite h2 {
+      color: #4a90e2;
+      margin-top: 0;
+    }
+    .test-case {
+      padding: 10px;
+      margin: 5px 0;
+      border-left: 4px solid #ddd;
+      background-color: #fafafa;
+    }
+    .test-case.pass {
+      border-left-color: #4caf50;
+      background-color: #f1f8f4;
+    }
+    .test-case.fail {
+      border-left-color: #f44336;
+      background-color: #fef5f5;
+    }
+    .test-case.pass::before {
+      content: '✓ ';
+      color: #4caf50;
+      font-weight: bold;
+    }
+    .test-case.fail::before {
+      content: '✗ ';
+      color: #f44336;
+      font-weight: bold;
+    }
+    .summary {
+      background: #e3f2fd;
+      border-left: 4px solid #2196f3;
+      padding: 15px;
+      margin-top: 20px;
+      font-weight: bold;
+    }
+    .error-details {
+      color: #d32f2f;
+      font-size: 0.9em;
+      margin-top: 5px;
+      font-family: monospace;
+    }
+    #test-container {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Task List Component Test Suite</h1>
+  <div id="results"></div>
+  
+  <!-- Hidden test container -->
+  <div id="test-container"></div>
+
+  <script src="js/app.js"></script>
+  <script>
+    // Simple test framework
+    const TestRunner = {
+      suites: [],
+      currentSuite: null,
+      
+      describe(name, fn) {
+        const suite = { name, tests: [] };
+        this.suites.push(suite);
+        this.currentSuite = suite;
+        fn();
+        this.currentSuite = null;
+      },
+      
+      it(name, fn) {
+        if (this.currentSuite) {
+          this.currentSuite.tests.push({ name, fn });
+        }
+      },
+      
+      beforeEach(fn) {
+        if (this.currentSuite) {
+          this.currentSuite.beforeEach = fn;
+        }
+      },
+      
+      afterEach(fn) {
+        if (this.currentSuite) {
+          this.currentSuite.afterEach = fn;
+        }
+      },
+      
+      expect(actual) {
+        return {
+          toBe(expected) {
+            if (actual !== expected) {
+              throw new Error(`Expected ${JSON.stringify(expected)} but got ${JSON.stringify(actual)}`);
+            }
+          },
+          toBeGreaterThan(expected) {
+            if (actual <= expected) {
+              throw new Error(`Expected ${actual} to be greater than ${expected}`);
+            }
+          },
+          toBeTruthy() {
+            if (!actual) {
+              throw new Error(`Expected ${actual} to be truthy`);
+            }
+          },
+          toContain(expected) {
+            if (!actual.includes(expected)) {
+              throw new Error(`Expected "${actual}" to contain "${expected}"`);
+            }
+          }
+        };
+      },
+      
+      async run() {
+        const resultsDiv = document.getElementById('results');
+        let totalPassed = 0;
+        let totalFailed = 0;
+        
+        for (const suite of this.suites) {
+          const suiteDiv = document.createElement('div');
+          suiteDiv.className = 'test-suite';
+          
+          const suiteTitle = document.createElement('h2');
+          suiteTitle.textContent = suite.name;
+          suiteDiv.appendChild(suiteTitle);
+          
+          let suitePassed = 0;
+          let suiteFailed = 0;
+          
+          for (const test of suite.tests) {
+            const testDiv = document.createElement('div');
+            testDiv.className = 'test-case';
+            
+            try {
+              if (suite.beforeEach) {
+                suite.beforeEach();
+              }
+              
+              await test.fn();
+              
+              if (suite.afterEach) {
+                suite.afterEach();
+              }
+              
+              testDiv.classList.add('pass');
+              testDiv.textContent = test.name;
+              suitePassed++;
+              totalPassed++;
+            } catch (error) {
+              testDiv.classList.add('fail');
+              testDiv.textContent = test.name;
+              
+              const errorDiv = document.createElement('div');
+              errorDiv.className = 'error-details';
+              errorDiv.textContent = error.message;
+              testDiv.appendChild(errorDiv);
+              
+              suiteFailed++;
+              totalFailed++;
+            }
+            
+            suiteDiv.appendChild(testDiv);
+          }
+          
+          const suiteSum = document.createElement('div');
+          suiteSum.style.marginTop = '10px';
+          suiteSum.style.fontWeight = 'bold';
+          suiteSum.textContent = `Suite: ${suitePassed} passed, ${suiteFailed} failed`;
+          suiteDiv.appendChild(suiteSum);
+          
+          resultsDiv.appendChild(suiteDiv);
+        }
+        
+        const summary = document.createElement('div');
+        summary.className = 'summary';
+        summary.innerHTML = `
+          <div>Total Tests: ${totalPassed + totalFailed}</div>
+          <div style="color: #4caf50;">Passed: ${totalPassed}</div>
+          <div style="color: #f44336;">Failed: ${totalFailed}</div>
+        `;
+        resultsDiv.appendChild(summary);
+      }
+    };
+    
+    // Alias for convenience
+    const describe = TestRunner.describe.bind(TestRunner);
+    const it = TestRunner.it.bind(TestRunner);
+    const beforeEach = TestRunner.beforeEach.bind(TestRunner);
+    const afterEach = TestRunner.afterEach.bind(TestRunner);
+    const expect = TestRunner.expect.bind(TestRunner);
+    
+    // Define tests
+    describe('TaskListComponent', function() {
+      let container;
+      let taskForm;
+      let taskInput;
+      let taskList;
+
+      beforeEach(function() {
+        // Create test DOM structure
+        container = document.createElement('section');
+        container.id = 'task-section';
+        container.innerHTML = `
+          <h2>Tasks</h2>
+          <form id="task-form">
+            <input type="text" id="task-input" placeholder="Add a new task..." maxlength="500">
+            <button type="submit">Add</button>
+          </form>
+          <ul id="task-list"></ul>
+        `;
+        document.getElementById('test-container').appendChild(container);
+
+        taskForm = container.querySelector('#task-form');
+        taskInput = container.querySelector('#task-input');
+        taskList = container.querySelector('#task-list');
+
+        // Clear StateManager tasks
+        const state = StateManager.getState();
+        state.tasks = [];
+        StateManager.setState(state);
+
+        // Clear localStorage
+        localStorage.clear();
+      });
+
+      afterEach(function() {
+        // Clean up DOM
+        const testContainer = document.getElementById('test-container');
+        testContainer.innerHTML = '';
+        
+        // Clear localStorage
+        localStorage.clear();
+      });
+
+      describe('Component Structure', function() {
+        it('should be defined', function() {
+          expect(typeof TaskListComponent !== 'undefined').toBeTruthy();
+        });
+
+        it('should have init method', function() {
+          expect(typeof TaskListComponent.init === 'function').toBeTruthy();
+        });
+
+        it('should have render method', function() {
+          expect(typeof TaskListComponent.render === 'function').toBeTruthy();
+        });
+
+        it('should have addTask method', function() {
+          expect(typeof TaskListComponent.addTask === 'function').toBeTruthy();
+        });
+
+        it('should have editTask method', function() {
+          expect(typeof TaskListComponent.editTask === 'function').toBeTruthy();
+        });
+
+        it('should have toggleTask method', function() {
+          expect(typeof TaskListComponent.toggleTask === 'function').toBeTruthy();
+        });
+
+        it('should have deleteTask method', function() {
+          expect(typeof TaskListComponent.deleteTask === 'function').toBeTruthy();
+        });
+      });
+
+      describe('Initialization', function() {
+        it('should initialize with container element', function() {
+          TaskListComponent.init(container);
+          expect(taskList.children.length).toBeGreaterThan(0);
+        });
+
+        it('should display empty state message when no tasks exist', function() {
+          TaskListComponent.init(container);
+          expect(taskList.children.length).toBe(1);
+          expect(taskList.children[0].textContent).toContain('No tasks yet');
+        });
+
+        it('should load tasks from Local Storage on init', function() {
+          const testTasks = [
+            { id: '1', description: 'Test task 1', completed: false, createdAt: Date.now() },
+            { id: '2', description: 'Test task 2', completed: true, createdAt: Date.now() }
+          ];
+          StorageManager.save(StorageManager.KEYS.TASKS, testTasks);
+
+          TaskListComponent.init(container);
+
+          const loadedTasks = StateManager.getTasks();
+          expect(loadedTasks.length).toBe(2);
+        });
+      });
+
+      describe('Add Task', function() {
+        beforeEach(function() {
+          TaskListComponent.init(container);
+        });
+
+        it('should add a new task with valid description', function() {
+          TaskListComponent.addTask('New test task');
+
+          const tasks = StateManager.getTasks();
+          expect(tasks.length).toBe(1);
+          expect(tasks[0].description).toBe('New test task');
+          expect(tasks[0].completed).toBe(false);
+        });
+
+        it('should persist task to Local Storage', function() {
+          TaskListComponent.addTask('Persistent task');
+
+          const savedTasks = StorageManager.load(StorageManager.KEYS.TASKS);
+          expect(savedTasks.length).toBe(1);
+          expect(savedTasks[0].description).toBe('Persistent task');
+        });
+
+        it('should render the new task in the list', function() {
+          TaskListComponent.addTask('Rendered task');
+
+          expect(taskList.children.length).toBe(1);
+          expect(taskList.children[0].querySelector('.task-text').textContent).toBe('Rendered task');
+        });
+
+        it('should not add task with empty description', function() {
+          TaskListComponent.addTask('');
+
+          const tasks = StateManager.getTasks();
+          expect(tasks.length).toBe(0);
+        });
+
+        it('should trim whitespace from task description', function() {
+          TaskListComponent.addTask('  Trimmed task  ');
+
+          const tasks = StateManager.getTasks();
+          expect(tasks[0].description).toBe('Trimmed task');
+        });
+      });
+
+      describe('Toggle Task', function() {
+        let taskId;
+
+        beforeEach(function() {
+          TaskListComponent.init(container);
+          TaskListComponent.addTask('Task to toggle');
+          const tasks = StateManager.getTasks();
+          taskId = tasks[0].id;
+        });
+
+        it('should toggle task completion status from false to true', function() {
+          TaskListComponent.toggleTask(taskId);
+
+          const tasks = StateManager.getTasks();
+          expect(tasks[0].completed).toBe(true);
+        });
+
+        it('should toggle task completion status from true to false', function() {
+          TaskListComponent.toggleTask(taskId);
+          TaskListComponent.toggleTask(taskId);
+
+          const tasks = StateManager.getTasks();
+          expect(tasks[0].completed).toBe(false);
+        });
+
+        it('should persist completion status to Local Storage', function() {
+          TaskListComponent.toggleTask(taskId);
+
+          const savedTasks = StorageManager.load(StorageManager.KEYS.TASKS);
+          expect(savedTasks[0].completed).toBe(true);
+        });
+      });
+
+      describe('Delete Task', function() {
+        let taskId;
+
+        beforeEach(function() {
+          TaskListComponent.init(container);
+          TaskListComponent.addTask('Task to delete');
+          const tasks = StateManager.getTasks();
+          taskId = tasks[0].id;
+        });
+
+        it('should remove task from StateManager', function() {
+          TaskListComponent.deleteTask(taskId);
+
+          const tasks = StateManager.getTasks();
+          expect(tasks.length).toBe(0);
+        });
+
+        it('should remove task from Local Storage', function() {
+          TaskListComponent.deleteTask(taskId);
+
+          const savedTasks = StorageManager.load(StorageManager.KEYS.TASKS);
+          expect(savedTasks.length).toBe(0);
+        });
+
+        it('should display empty state after deleting last task', function() {
+          TaskListComponent.deleteTask(taskId);
+
+          expect(taskList.children.length).toBe(1);
+          expect(taskList.children[0].textContent).toContain('No tasks yet');
+        });
+      });
+    });
+    
+    // Run tests when page loads
+    window.addEventListener('load', function() {
+      TestRunner.run();
+    });
+  </script>
+</body>
+</html>

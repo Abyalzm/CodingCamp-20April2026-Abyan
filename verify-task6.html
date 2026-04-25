@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task 6 - Greeting Component Verification</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    
+    .test-section {
+      background: white;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+      color: #333;
+      border-bottom: 2px solid #4a90e2;
+      padding-bottom: 10px;
+    }
+    
+    h2 {
+      color: #4a90e2;
+      margin-top: 0;
+    }
+    
+    #greeting-section {
+      text-align: center;
+      padding: 30px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 8px;
+    }
+    
+    #time-display {
+      font-size: 48px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    
+    #date-display {
+      font-size: 20px;
+      margin-bottom: 20px;
+      opacity: 0.9;
+    }
+    
+    #greeting-message {
+      font-size: 32px;
+      margin: 0;
+    }
+    
+    .controls {
+      margin-top: 20px;
+    }
+    
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      font-size: 14px;
+      cursor: pointer;
+      background-color: #4a90e2;
+      color: white;
+      border: none;
+      border-radius: 4px;
+    }
+    
+    button:hover {
+      background-color: #357abd;
+    }
+    
+    input {
+      padding: 8px;
+      margin: 5px;
+      font-size: 14px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    
+    .test-results {
+      background-color: #f9f9f9;
+      padding: 15px;
+      border-left: 4px solid #4a90e2;
+      margin-top: 15px;
+    }
+    
+    .test-results p {
+      margin: 5px 0;
+      font-family: monospace;
+    }
+    
+    .pass {
+      color: #28a745;
+    }
+    
+    .fail {
+      color: #dc3545;
+    }
+  </style>
+</head>
+<body>
+  <h1>Task 6: Greeting Component Verification</h1>
+  
+  <div class="test-section">
+    <h2>Live Greeting Component</h2>
+    <div id="greeting-section">
+      <div id="time-display"></div>
+      <div id="date-display"></div>
+      <h1 id="greeting-message"></h1>
+    </div>
+    
+    <div class="controls">
+      <label>Set User Name:</label>
+      <input type="text" id="user-name-input" placeholder="Enter your name">
+      <button onclick="setUserName()">Set Name</button>
+      <button onclick="clearUserName()">Clear Name</button>
+    </div>
+  </div>
+  
+  <div class="test-section">
+    <h2>Manual Test Instructions</h2>
+    <ol>
+      <li><strong>Time Display:</strong> Verify the time is displayed in HH:MM format and updates every second</li>
+      <li><strong>Date Display:</strong> Verify the date shows "Day, Month Date" format (e.g., "Monday, January 15")</li>
+      <li><strong>Greeting:</strong> Verify the greeting changes based on time:
+        <ul>
+          <li>5:00-11:59: "Good Morning"</li>
+          <li>12:00-16:59: "Good Afternoon"</li>
+          <li>17:00-20:59: "Good Evening"</li>
+          <li>21:00-4:59: "Good Night"</li>
+        </ul>
+      </li>
+      <li><strong>User Name:</strong> Enter a name and click "Set Name" - verify it appears in the greeting</li>
+      <li><strong>Clear Name:</strong> Click "Clear Name" - verify the greeting shows without a name</li>
+    </ol>
+  </div>
+  
+  <div class="test-section">
+    <h2>Automated Tests</h2>
+    <button onclick="runAutomatedTests()">Run Automated Tests</button>
+    <div id="test-results" class="test-results" style="display: none;"></div>
+  </div>
+  
+  <script src="js/app.js"></script>
+  <script>
+    // Helper functions for manual testing
+    function setUserName() {
+      const nameInput = document.getElementById('user-name-input');
+      const name = nameInput.value.trim();
+      if (name) {
+        StateManager.updateSettings({ userName: name });
+        GreetingComponent.update();
+      }
+    }
+    
+    function clearUserName() {
+      StateManager.updateSettings({ userName: null });
+      GreetingComponent.update();
+      document.getElementById('user-name-input').value = '';
+    }
+    
+    // Automated tests
+    function runAutomatedTests() {
+      const resultsDiv = document.getElementById('test-results');
+      resultsDiv.style.display = 'block';
+      resultsDiv.innerHTML = '<h3>Test Results:</h3>';
+      
+      let passCount = 0;
+      let failCount = 0;
+      
+      function addResult(testName, passed, message) {
+        const p = document.createElement('p');
+        p.className = passed ? 'pass' : 'fail';
+        p.textContent = (passed ? '✓ ' : '✗ ') + testName + (message ? ': ' + message : '');
+        resultsDiv.appendChild(p);
+        if (passed) passCount++;
+        else failCount++;
+      }
+      
+      // Test 1: Time display format
+      const timeDisplay = document.getElementById('time-display').textContent;
+      const timeRegex = /^\d{2}:\d{2}$/;
+      addResult('Time Format', timeRegex.test(timeDisplay), 'Expected HH:MM format, got: ' + timeDisplay);
+      
+      // Test 2: Date display format
+      const dateDisplay = document.getElementById('date-display').textContent;
+      const dateRegex = /^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday), (January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}$/;
+      addResult('Date Format', dateRegex.test(dateDisplay), 'Expected "Day, Month Date" format, got: ' + dateDisplay);
+      
+      // Test 3: Greeting based on current time
+      const now = new Date();
+      const hour = now.getHours();
+      let expectedGreeting;
+      if (hour >= 5 && hour <= 11) expectedGreeting = 'Good Morning';
+      else if (hour >= 12 && hour <= 16) expectedGreeting = 'Good Afternoon';
+      else if (hour >= 17 && hour <= 20) expectedGreeting = 'Good Evening';
+      else expectedGreeting = 'Good Night';
+      
+      const greetingMessage = document.getElementById('greeting-message').textContent;
+      const greetingMatches = greetingMessage.startsWith(expectedGreeting);
+      addResult('Greeting Based on Time', greetingMatches, 'Expected to start with "' + expectedGreeting + '", got: ' + greetingMessage);
+      
+      // Test 4: Greeting with user name
+      StateManager.updateSettings({ userName: 'TestUser' });
+      GreetingComponent.update();
+      const greetingWithName = document.getElementById('greeting-message').textContent;
+      const hasName = greetingWithName.includes('TestUser');
+      addResult('Greeting with User Name', hasName, 'Expected greeting to include "TestUser", got: ' + greetingWithName);
+      
+      // Test 5: Greeting without user name
+      StateManager.updateSettings({ userName: null });
+      GreetingComponent.update();
+      const greetingWithoutName = document.getElementById('greeting-message').textContent;
+      const noName = !greetingWithoutName.includes(',');
+      addResult('Greeting without User Name', noName, 'Expected greeting without comma, got: ' + greetingWithoutName);
+      
+      // Summary
+      const summary = document.createElement('p');
+      summary.innerHTML = '<strong>Summary: ' + passCount + ' passed, ' + failCount + ' failed</strong>';
+      resultsDiv.appendChild(summary);
+    }
+  </script>
+</body>
+</html>

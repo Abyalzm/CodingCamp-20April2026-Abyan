@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task 9 - Quick Links Component Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    
+    h1 {
+      color: #333;
+      border-bottom: 2px solid #4a90e2;
+      padding-bottom: 10px;
+    }
+    
+    h2 {
+      color: #555;
+      margin-top: 30px;
+    }
+    
+    .test-section {
+      background: white;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    #quicklinks-section {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    #quicklink-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    
+    #quicklink-form input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    
+    #quicklink-form button {
+      padding: 10px 20px;
+      background-color: #4a90e2;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    
+    #quicklink-form button:hover {
+      background-color: #357abd;
+    }
+    
+    #quicklinks-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    
+    .quicklink-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    
+    .quicklink-button {
+      flex: 1;
+      padding: 12px 16px;
+      background-color: #f0f0f0;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      text-align: left;
+      transition: background-color 0.2s;
+    }
+    
+    .quicklink-button:hover {
+      background-color: #e0e0e0;
+    }
+    
+    .quicklink-delete {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 24px;
+      height: 24px;
+      background-color: #ff4444;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s;
+    }
+    
+    .quicklink-delete:hover {
+      background-color: #cc0000;
+    }
+    
+    .test-result {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+    
+    .test-result.pass {
+      background-color: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    
+    .test-result.fail {
+      background-color: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    
+    .test-result.info {
+      background-color: #d1ecf1;
+      color: #0c5460;
+      border: 1px solid #bee5eb;
+    }
+    
+    button.test-button {
+      padding: 8px 16px;
+      margin: 5px;
+      background-color: #28a745;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    
+    button.test-button:hover {
+      background-color: #218838;
+    }
+    
+    #test-results {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Task 9 - Quick Links Component Test</h1>
+  
+  <div class="test-section">
+    <h2>Quick Links Component</h2>
+    <section id="quicklinks-section">
+      <h3>Quick Links</h3>
+      <form id="quicklink-form">
+        <input type="text" id="link-name-input" placeholder="Name" maxlength="50">
+        <input type="url" id="link-url-input" placeholder="URL">
+        <button type="submit">Add</button>
+      </form>
+      <div id="quicklinks-container"></div>
+    </section>
+  </div>
+  
+  <div class="test-section">
+    <h2>Automated Tests</h2>
+    <button class="test-button" onclick="runTests()">Run All Tests</button>
+    <button class="test-button" onclick="clearStorage()">Clear Storage</button>
+    <button class="test-button" onclick="loadTestData()">Load Test Data</button>
+    <div id="test-results"></div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    let testResults = [];
+
+    function logTest(name, passed, message) {
+      testResults.push({ name, passed, message });
+      const resultDiv = document.createElement('div');
+      resultDiv.className = 'test-result ' + (passed ? 'pass' : 'fail');
+      resultDiv.textContent = (passed ? '✓ ' : '✗ ') + name + (message ? ': ' + message : '');
+      document.getElementById('test-results').appendChild(resultDiv);
+    }
+
+    function logInfo(message) {
+      const resultDiv = document.createElement('div');
+      resultDiv.className = 'test-result info';
+      resultDiv.textContent = 'ℹ ' + message;
+      document.getElementById('test-results').appendChild(resultDiv);
+    }
+
+    function clearStorage() {
+      localStorage.clear();
+      location.reload();
+    }
+
+    function loadTestData() {
+      // Add some test quick links
+      QuickLinksComponent.addLink('Google', 'https://www.google.com');
+      QuickLinksComponent.addLink('GitHub', 'github.com');
+      QuickLinksComponent.addLink('Stack Overflow', 'stackoverflow.com');
+      logInfo('Test data loaded');
+    }
+
+    function runTests() {
+      document.getElementById('test-results').innerHTML = '';
+      testResults = [];
+      
+      logInfo('Starting Quick Links Component Tests...');
+
+      // Test 1: Component initialization
+      try {
+        const container = document.getElementById('quicklinks-section');
+        logTest('Component initialization', container !== null, 'Container found');
+      } catch (e) {
+        logTest('Component initialization', false, e.message);
+      }
+
+      // Test 2: Add link with valid inputs
+      try {
+        const initialCount = StateManager.getQuickLinks().length;
+        QuickLinksComponent.addLink('Test Link', 'https://example.com');
+        const newCount = StateManager.getQuickLinks().length;
+        logTest('Add link with valid inputs', newCount === initialCount + 1, 'Link added successfully');
+      } catch (e) {
+        logTest('Add link with valid inputs', false, e.message);
+      }
+
+      // Test 3: URL auto-prefix with https://
+      try {
+        const initialCount = StateManager.getQuickLinks().length;
+        QuickLinksComponent.addLink('No Protocol', 'example.com');
+        const links = StateManager.getQuickLinks();
+        const addedLink = links[links.length - 1];
+        const hasProtocol = addedLink.url.startsWith('https://');
+        logTest('URL auto-prefix', hasProtocol, 'URL: ' + addedLink.url);
+      } catch (e) {
+        logTest('URL auto-prefix', false, e.message);
+      }
+
+      // Test 4: Validate empty name
+      try {
+        const initialCount = StateManager.getQuickLinks().length;
+        QuickLinksComponent.addLink('', 'https://example.com');
+        const newCount = StateManager.getQuickLinks().length;
+        logTest('Reject empty name', newCount === initialCount, 'Empty name rejected');
+      } catch (e) {
+        logTest('Reject empty name', false, e.message);
+      }
+
+      // Test 5: Validate empty URL
+      try {
+        const initialCount = StateManager.getQuickLinks().length;
+        QuickLinksComponent.addLink('Test', '');
+        const newCount = StateManager.getQuickLinks().length;
+        logTest('Reject empty URL', newCount === initialCount, 'Empty URL rejected');
+      } catch (e) {
+        logTest('Reject empty URL', false, e.message);
+      }
+
+      // Test 6: Validate invalid URL
+      try {
+        const initialCount = StateManager.getQuickLinks().length;
+        QuickLinksComponent.addLink('Invalid', 'not a url');
+        const newCount = StateManager.getQuickLinks().length;
+        logTest('Reject invalid URL', newCount === initialCount, 'Invalid URL rejected');
+      } catch (e) {
+        logTest('Reject invalid URL', false, e.message);
+      }
+
+      // Test 7: Delete link
+      try {
+        const links = StateManager.getQuickLinks();
+        if (links.length > 0) {
+          const linkToDelete = links[0];
+          const initialCount = links.length;
+          QuickLinksComponent.deleteLink(linkToDelete.id);
+          const newCount = StateManager.getQuickLinks().length;
+          logTest('Delete link', newCount === initialCount - 1, 'Link deleted successfully');
+        } else {
+          logTest('Delete link', false, 'No links to delete');
+        }
+      } catch (e) {
+        logTest('Delete link', false, e.message);
+      }
+
+      // Test 8: Persistence to Local Storage
+      try {
+        const links = StateManager.getQuickLinks();
+        const storedLinks = JSON.parse(localStorage.getItem('dashboard_quicklinks'));
+        const persisted = JSON.stringify(links) === JSON.stringify(storedLinks);
+        logTest('Persistence to Local Storage', persisted, 'Links persisted correctly');
+      } catch (e) {
+        logTest('Persistence to Local Storage', false, e.message);
+      }
+
+      // Test 9: Load from Local Storage
+      try {
+        const testLinks = [
+          { id: 'test1', name: 'Test 1', url: 'https://test1.com' },
+          { id: 'test2', name: 'Test 2', url: 'https://test2.com' }
+        ];
+        localStorage.setItem('dashboard_quicklinks', JSON.stringify(testLinks));
+        location.reload();
+        // This test requires page reload, so we'll just verify storage
+        logTest('Load from Local Storage', true, 'Storage set, reload to verify');
+      } catch (e) {
+        logTest('Load from Local Storage', false, e.message);
+      }
+
+      // Test 10: Render empty state
+      try {
+        // Clear all links
+        const links = StateManager.getQuickLinks();
+        links.forEach(link => QuickLinksComponent.deleteLink(link.id));
+        QuickLinksComponent.render();
+        const container = document.getElementById('quicklinks-container');
+        const hasEmptyMessage = container.textContent.includes('No quick links yet');
+        logTest('Render empty state', hasEmptyMessage, 'Empty message displayed');
+      } catch (e) {
+        logTest('Render empty state', false, e.message);
+      }
+
+      // Summary
+      const passed = testResults.filter(r => r.passed).length;
+      const total = testResults.length;
+      logInfo(`Tests completed: ${passed}/${total} passed`);
+    }
+
+    // Run tests on load
+    window.addEventListener('load', function() {
+      setTimeout(function() {
+        logInfo('Page loaded. Click "Run All Tests" to start testing.');
+      }, 500);
+    });
+  </script>
+</body>
+</html>

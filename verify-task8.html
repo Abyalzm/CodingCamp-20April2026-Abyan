@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task 8 Verification - Task List Component</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .verification-panel {
+      background-color: var(--bg-secondary);
+      border: 2px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: var(--spacing-lg);
+      margin-bottom: var(--spacing-xl);
+    }
+    .verification-panel h3 {
+      color: var(--accent);
+      margin-bottom: var(--spacing-md);
+    }
+    .test-section {
+      margin-bottom: var(--spacing-lg);
+      padding: var(--spacing-md);
+      background-color: var(--bg-primary);
+      border-radius: var(--radius-sm);
+    }
+    .test-section h4 {
+      color: var(--text-primary);
+      margin-bottom: var(--spacing-sm);
+    }
+    .test-result {
+      padding: var(--spacing-sm);
+      margin-top: var(--spacing-sm);
+      border-radius: var(--radius-sm);
+    }
+    .test-result.pass {
+      background-color: var(--success);
+      color: white;
+    }
+    .test-result.fail {
+      background-color: var(--danger);
+      color: white;
+    }
+    .checklist {
+      list-style: none;
+      padding-left: 0;
+    }
+    .checklist li {
+      padding: var(--spacing-sm);
+      margin-bottom: var(--spacing-xs);
+    }
+    .checklist li::before {
+      content: '☐ ';
+      margin-right: var(--spacing-xs);
+    }
+    .checklist li.checked::before {
+      content: '☑ ';
+      color: var(--success);
+    }
+  </style>
+</head>
+<body class="theme-light">
+  <div class="container">
+    <h1>Task 8 Verification: Task List Component</h1>
+    
+    <div class="verification-panel">
+      <h3>Manual Testing Checklist</h3>
+      <ul class="checklist">
+        <li id="check-1">Add a task using the form</li>
+        <li id="check-2">Task appears in the list</li>
+        <li id="check-3">Input field is cleared after adding</li>
+        <li id="check-4">Click checkbox to mark task as complete</li>
+        <li id="check-5">Completed task has strikethrough and reduced opacity</li>
+        <li id="check-6">Click checkbox again to unmark task</li>
+        <li id="check-7">Click Edit button and modify task description</li>
+        <li id="check-8">Task description updates in the list</li>
+        <li id="check-9">Click Delete button to remove task</li>
+        <li id="check-10">Task is removed from the list</li>
+        <li id="check-11">Reload page - tasks persist from Local Storage</li>
+        <li id="check-12">Empty state message shows when no tasks exist</li>
+      </ul>
+      <button onclick="markAllChecked()" style="margin-top: var(--spacing-md); padding: var(--spacing-sm) var(--spacing-md); background-color: var(--accent); color: white; border: none; border-radius: var(--radius-sm); cursor: pointer;">Mark All Checked</button>
+    </div>
+
+    <div class="verification-panel">
+      <h3>Automated Tests</h3>
+      <div id="test-results"></div>
+      <button onclick="runTests()" style="margin-top: var(--spacing-md); padding: var(--spacing-sm) var(--spacing-md); background-color: var(--success); color: white; border: none; border-radius: var(--radius-sm); cursor: pointer;">Run Automated Tests</button>
+    </div>
+
+    <!-- Task List Section -->
+    <section id="task-section">
+      <h2>Tasks</h2>
+      <form id="task-form">
+        <input type="text" id="task-input" placeholder="Add a new task..." maxlength="500">
+        <button type="submit">Add</button>
+      </form>
+      <ul id="task-list"></ul>
+    </section>
+
+    <div class="verification-panel">
+      <h3>Local Storage Inspector</h3>
+      <button onclick="showStorage()" style="padding: var(--spacing-sm) var(--spacing-md); background-color: var(--accent); color: white; border: none; border-radius: var(--radius-sm); cursor: pointer;">Show Local Storage</button>
+      <button onclick="clearStorage()" style="padding: var(--spacing-sm) var(--spacing-md); background-color: var(--danger); color: white; border: none; border-radius: var(--radius-sm); cursor: pointer; margin-left: var(--spacing-sm);">Clear Local Storage</button>
+      <pre id="storage-display" style="margin-top: var(--spacing-md); padding: var(--spacing-md); background-color: var(--bg-primary); border-radius: var(--radius-sm); overflow-x: auto;"></pre>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    function markAllChecked() {
+      const items = document.querySelectorAll('.checklist li');
+      items.forEach(item => item.classList.add('checked'));
+    }
+
+    function showStorage() {
+      const display = document.getElementById('storage-display');
+      const tasks = localStorage.getItem('dashboard_tasks');
+      if (tasks) {
+        display.textContent = JSON.stringify(JSON.parse(tasks), null, 2);
+      } else {
+        display.textContent = 'No tasks in Local Storage';
+      }
+    }
+
+    function clearStorage() {
+      if (confirm('Clear all tasks from Local Storage?')) {
+        localStorage.removeItem('dashboard_tasks');
+        location.reload();
+      }
+    }
+
+    function runTests() {
+      const resultsDiv = document.getElementById('test-results');
+      resultsDiv.innerHTML = '';
+      
+      const tests = [
+        {
+          name: 'TaskListComponent is defined',
+          test: () => typeof TaskListComponent !== 'undefined'
+        },
+        {
+          name: 'TaskListComponent has init method',
+          test: () => typeof TaskListComponent.init === 'function'
+        },
+        {
+          name: 'TaskListComponent has render method',
+          test: () => typeof TaskListComponent.render === 'function'
+        },
+        {
+          name: 'TaskListComponent has addTask method',
+          test: () => typeof TaskListComponent.addTask === 'function'
+        },
+        {
+          name: 'TaskListComponent has editTask method',
+          test: () => typeof TaskListComponent.editTask === 'function'
+        },
+        {
+          name: 'TaskListComponent has toggleTask method',
+          test: () => typeof TaskListComponent.toggleTask === 'function'
+        },
+        {
+          name: 'TaskListComponent has deleteTask method',
+          test: () => typeof TaskListComponent.deleteTask === 'function'
+        },
+        {
+          name: 'Task form exists',
+          test: () => document.getElementById('task-form') !== null
+        },
+        {
+          name: 'Task input exists',
+          test: () => document.getElementById('task-input') !== null
+        },
+        {
+          name: 'Task list exists',
+          test: () => document.getElementById('task-list') !== null
+        },
+        {
+          name: 'StateManager has task methods',
+          test: () => typeof StateManager.getTasks === 'function' && 
+                     typeof StateManager.addTask === 'function' &&
+                     typeof StateManager.updateTask === 'function' &&
+                     typeof StateManager.deleteTask === 'function'
+        },
+        {
+          name: 'StorageManager can save and load',
+          test: () => {
+            const testData = [{ id: 'test', description: 'Test task', completed: false }];
+            StorageManager.save('test_key', testData);
+            const loaded = StorageManager.load('test_key');
+            localStorage.removeItem('test_key');
+            return loaded && loaded.length === 1 && loaded[0].id === 'test';
+          }
+        }
+      ];
+
+      let passed = 0;
+      let failed = 0;
+
+      tests.forEach(test => {
+        const testDiv = document.createElement('div');
+        testDiv.className = 'test-section';
+        
+        const testName = document.createElement('h4');
+        testName.textContent = test.name;
+        testDiv.appendChild(testName);
+
+        try {
+          const result = test.test();
+          const resultDiv = document.createElement('div');
+          resultDiv.className = 'test-result ' + (result ? 'pass' : 'fail');
+          resultDiv.textContent = result ? '✓ PASS' : '✗ FAIL';
+          testDiv.appendChild(resultDiv);
+          
+          if (result) passed++;
+          else failed++;
+        } catch (e) {
+          const resultDiv = document.createElement('div');
+          resultDiv.className = 'test-result fail';
+          resultDiv.textContent = '✗ ERROR: ' + e.message;
+          testDiv.appendChild(resultDiv);
+          failed++;
+        }
+
+        resultsDiv.appendChild(testDiv);
+      });
+
+      const summary = document.createElement('div');
+      summary.className = 'test-section';
+      summary.innerHTML = `<h4>Summary</h4><p>Passed: ${passed} | Failed: ${failed} | Total: ${tests.length}</p>`;
+      resultsDiv.appendChild(summary);
+    }
+
+    // Run tests on load
+    window.addEventListener('load', function() {
+      setTimeout(runTests, 500);
+    });
+  </script>
+</body>
+</html>

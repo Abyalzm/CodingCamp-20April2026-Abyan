@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task 4 Verification - StateManager Module</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 1000px;
+      margin: 40px auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    h1 {
+      color: #333;
+      border-bottom: 2px solid #4a90e2;
+      padding-bottom: 10px;
+    }
+    .section {
+      background-color: white;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 5px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .test-result {
+      padding: 10px;
+      margin: 5px 0;
+      border-radius: 3px;
+    }
+    .pass {
+      background-color: #d4edda;
+      color: #155724;
+      border-left: 4px solid #28a745;
+    }
+    .fail {
+      background-color: #f8d7da;
+      color: #721c24;
+      border-left: 4px solid #dc3545;
+    }
+    button {
+      background-color: #4a90e2;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    button:hover {
+      background-color: #357abd;
+    }
+    #console {
+      background-color: #1e1e1e;
+      color: #d4d4d4;
+      padding: 20px;
+      border-radius: 5px;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <h1>Task 4 Verification - StateManager Module</h1>
+
+  <div class="section">
+    <h2>Manual Tests</h2>
+    <button onclick="testTaskOperations()">Test Task Operations</button>
+    <button onclick="testQuickLinkOperations()">Test Quick Link Operations</button>
+    <button onclick="testSettingsOperations()">Test Settings Operations</button>
+    <button onclick="testTimerOperations()">Test Timer Operations</button>
+    <button onclick="testSubscriberPattern()">Test Subscriber Pattern</button>
+    <button onclick="testValidation()">Test Input Validation</button>
+    <button onclick="clearResults()">Clear Results</button>
+    <div id="manual-results"></div>
+  </div>
+
+  <div class="section">
+    <h2>Automated Test Results</h2>
+    <div id="console"></div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    const resultsDiv = document.getElementById('manual-results');
+    
+    function addResult(message, passed) {
+      const div = document.createElement('div');
+      div.className = 'test-result ' + (passed ? 'pass' : 'fail');
+      div.textContent = (passed ? '✓ ' : '✗ ') + message;
+      resultsDiv.appendChild(div);
+    }
+
+    function clearResults() {
+      resultsDiv.innerHTML = '';
+    }
+
+    function testTaskOperations() {
+      clearResults();
+      
+      // Clear state
+      localStorage.clear();
+      StateManager.setState({
+        tasks: [],
+        quickLinks: [],
+        settings: { userName: null, theme: 'light', timerDuration: 25 },
+        timer: { duration: 1500, remaining: 1500, isRunning: false }
+      });
+
+      // Test add task
+      const task1 = StateManager.addTask('Buy groceries');
+      addResult('Add task: ' + (task1 && task1.description === 'Buy groceries'), task1 !== null);
+      
+      // Test get tasks
+      const tasks = StateManager.getTasks();
+      addResult('Get tasks: ' + tasks.length + ' task(s)', tasks.length === 1);
+      
+      // Test update task
+      const updated = StateManager.updateTask(task1.id, { description: 'Buy organic groceries' });
+      addResult('Update task description: ' + (updated && updated.description === 'Buy organic groceries'), updated !== null);
+      
+      // Test toggle completion
+      const completed = StateManager.updateTask(task1.id, { completed: true });
+      addResult('Mark task complete: ' + (completed && completed.completed === true), completed !== null);
+      
+      // Test delete task
+      const deleted = StateManager.deleteTask(task1.id);
+      addResult('Delete task: ' + deleted, deleted === true);
+      addResult('Tasks after delete: ' + StateManager.getTasks().length, StateManager.getTasks().length === 0);
+      
+      // Test validation
+      const emptyTask = StateManager.addTask('');
+      addResult('Reject empty task: ' + (emptyTask === null), emptyTask === null);
+      
+      const longTask = StateManager.addTask('a'.repeat(501));
+      addResult('Reject task over 500 chars: ' + (longTask === null), longTask === null);
+    }
+
+    function testQuickLinkOperations() {
+      clearResults();
+      
+      // Clear state
+      localStorage.clear();
+      StateManager.setState({
+        tasks: [],
+        quickLinks: [],
+        settings: { userName: null, theme: 'light', timerDuration: 25 },
+        timer: { duration: 1500, remaining: 1500, isRunning: false }
+      });
+
+      // Test add quick link
+      const link1 = StateManager.addQuickLink('Google', 'https://google.com');
+      addResult('Add quick link: ' + (link1 && link1.name === 'Google'), link1 !== null);
+      
+      // Test URL normalization
+      const link2 = StateManager.addQuickLink('Example', 'example.com');
+      addResult('Add https:// to URL: ' + (link2 && link2.url === 'https://example.com'), link2 !== null);
+      
+      // Test get quick links
+      const links = StateManager.getQuickLinks();
+      addResult('Get quick links: ' + links.length + ' link(s)', links.length === 2);
+      
+      // Test delete quick link
+      const deleted = StateManager.deleteQuickLink(link1.id);
+      addResult('Delete quick link: ' + deleted, deleted === true);
+      addResult('Links after delete: ' + StateManager.getQuickLinks().length, StateManager.getQuickLinks().length === 1);
+      
+      // Test validation
+      const emptyName = StateManager.addQuickLink('', 'https://example.com');
+      addResult('Reject empty name: ' + (emptyName === null), emptyName === null);
+      
+      const longName = StateManager.addQuickLink('a'.repeat(51), 'https://example.com');
+      addResult('Reject name over 50 chars: ' + (longName === null), longName === null);
+      
+      const invalidURL = StateManager.addQuickLink('Invalid', 'not a url');
+      addResult('Reject invalid URL: ' + (invalidURL === null), invalidURL === null);
+    }
+
+    function testSettingsOperations() {
+      clearResults();
+      
+      // Clear state
+      localStorage.clear();
+      StateManager.setState({
+        tasks: [],
+        quickLinks: [],
+        settings: { userName: null, theme: 'light', timerDuration: 25 },
+        timer: { duration: 1500, remaining: 1500, isRunning: false }
+      });
+
+      // Test get settings
+      const settings = StateManager.getSettings();
+      addResult('Get settings: theme=' + settings.theme, settings.theme === 'light');
+      
+      // Test update userName
+      const updated1 = StateManager.updateSettings({ userName: 'John' });
+      addResult('Update userName: ' + (updated1 && updated1.userName === 'John'), updated1 !== null);
+      
+      // Test update theme
+      const updated2 = StateManager.updateSettings({ theme: 'dark' });
+      addResult('Update theme: ' + (updated2 && updated2.theme === 'dark'), updated2 !== null);
+      
+      // Test update timer duration
+      const updated3 = StateManager.updateSettings({ timerDuration: 30 });
+      addResult('Update timer duration: ' + (updated3 && updated3.timerDuration === 30), updated3 !== null);
+      
+      // Test validation
+      const invalidTheme = StateManager.updateSettings({ theme: 'invalid' });
+      addResult('Reject invalid theme: ' + (invalidTheme === null), invalidTheme === null);
+      
+      const lowDuration = StateManager.updateSettings({ timerDuration: 0 });
+      addResult('Reject duration < 1: ' + (lowDuration === null), lowDuration === null);
+      
+      const highDuration = StateManager.updateSettings({ timerDuration: 121 });
+      addResult('Reject duration > 120: ' + (highDuration === null), highDuration === null);
+      
+      const longName = StateManager.updateSettings({ userName: 'a'.repeat(51) });
+      addResult('Reject userName over 50 chars: ' + (longName === null), longName === null);
+    }
+
+    function testTimerOperations() {
+      clearResults();
+      
+      // Clear state
+      localStorage.clear();
+      StateManager.setState({
+        tasks: [],
+        quickLinks: [],
+        settings: { userName: null, theme: 'light', timerDuration: 25 },
+        timer: { duration: 1500, remaining: 1500, isRunning: false }
+      });
+
+      // Test get timer state
+      const timer = StateManager.getTimerState();
+      addResult('Get timer state: duration=' + timer.duration, timer.duration === 1500);
+      
+      // Test update duration
+      const updated1 = StateManager.updateTimerState({ duration: 1800 });
+      addResult('Update duration: ' + (updated1 && updated1.duration === 1800), updated1 !== null);
+      
+      // Test update remaining
+      const updated2 = StateManager.updateTimerState({ remaining: 900 });
+      addResult('Update remaining: ' + (updated2 && updated2.remaining === 900), updated2 !== null);
+      
+      // Test update isRunning
+      const updated3 = StateManager.updateTimerState({ isRunning: true });
+      addResult('Update isRunning: ' + (updated3 && updated3.isRunning === true), updated3 !== null);
+      
+      // Test multiple updates
+      const updated4 = StateManager.updateTimerState({ 
+        duration: 2400, 
+        remaining: 2400, 
+        isRunning: false 
+      });
+      addResult('Update multiple fields: ' + (updated4 && updated4.duration === 2400), updated4 !== null);
+    }
+
+    function testSubscriberPattern() {
+      clearResults();
+      
+      // Clear state
+      localStorage.clear();
+      StateManager.setState({
+        tasks: [],
+        quickLinks: [],
+        settings: { userName: null, theme: 'light', timerDuration: 25 },
+        timer: { duration: 1500, remaining: 1500, isRunning: false }
+      });
+
+      let callbackCount = 0;
+      let receivedState = null;
+      
+      // Subscribe to state changes
+      StateManager.subscribe((state) => {
+        callbackCount++;
+        receivedState = state;
+      });
+      
+      // Trigger state change
+      StateManager.addTask('Test task');
+      
+      addResult('Subscriber callback called: ' + (callbackCount > 0), callbackCount > 0);
+      addResult('Subscriber received state: ' + (receivedState !== null), receivedState !== null);
+      addResult('State has task: ' + (receivedState && receivedState.tasks.length === 1), 
+                receivedState && receivedState.tasks.length === 1);
+    }
+
+    function testValidation() {
+      clearResults();
+      
+      // Clear state
+      localStorage.clear();
+      StateManager.setState({
+        tasks: [],
+        quickLinks: [],
+        settings: { userName: null, theme: 'light', timerDuration: 25 },
+        timer: { duration: 1500, remaining: 1500, isRunning: false }
+      });
+
+      // Task validation
+      addResult('Reject null task', StateManager.addTask(null) === null);
+      addResult('Reject empty task', StateManager.addTask('') === null);
+      addResult('Reject whitespace task', StateManager.addTask('   ') === null);
+      addResult('Accept max length task (500)', StateManager.addTask('a'.repeat(500)) !== null);
+      addResult('Reject over max task (501)', StateManager.addTask('a'.repeat(501)) === null);
+      
+      // Quick link validation
+      addResult('Reject null link name', StateManager.addQuickLink(null, 'https://example.com') === null);
+      addResult('Reject empty link name', StateManager.addQuickLink('', 'https://example.com') === null);
+      addResult('Accept max length name (50)', StateManager.addQuickLink('a'.repeat(50), 'https://example.com') !== null);
+      addResult('Reject over max name (51)', StateManager.addQuickLink('a'.repeat(51), 'https://example.com') === null);
+      addResult('Reject invalid URL', StateManager.addQuickLink('Test', 'not a url') === null);
+      
+      // Settings validation
+      addResult('Accept userName null', StateManager.updateSettings({ userName: null }) !== null);
+      addResult('Accept timer duration 1', StateManager.updateSettings({ timerDuration: 1 }) !== null);
+      addResult('Accept timer duration 120', StateManager.updateSettings({ timerDuration: 120 }) !== null);
+      addResult('Reject timer duration 0', StateManager.updateSettings({ timerDuration: 0 }) === null);
+      addResult('Reject timer duration 121', StateManager.updateSettings({ timerDuration: 121 }) === null);
+      addResult('Reject non-integer duration', StateManager.updateSettings({ timerDuration: 25.5 }) === null);
+    }
+
+    // Capture console output for automated tests
+    const consoleDiv = document.getElementById('console');
+    const originalLog = console.log;
+    const originalError = console.error;
+
+    console.log = function(...args) {
+      const message = args.join(' ');
+      const line = document.createElement('div');
+      line.style.color = message.includes('✓') ? '#4ec9b0' : '#dcdcaa';
+      line.textContent = message;
+      consoleDiv.appendChild(line);
+      originalLog.apply(console, args);
+    };
+
+    console.error = function(...args) {
+      const message = args.join(' ');
+      const line = document.createElement('div');
+      line.style.color = '#f48771';
+      line.textContent = message;
+      consoleDiv.appendChild(line);
+      originalError.apply(console, args);
+    };
+  </script>
+  <script src="js/app.test.js"></script>
+</body>
+</html>

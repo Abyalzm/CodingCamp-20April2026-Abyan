@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task 11 Verification - Settings Component</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .test-section {
+      margin: 2rem 0;
+      padding: 1.5rem;
+      background-color: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+      border: 2px solid var(--border);
+    }
+    .test-section h3 {
+      margin-bottom: 1rem;
+      color: var(--accent);
+    }
+    .test-result {
+      margin: 0.5rem 0;
+      padding: 0.5rem;
+      border-radius: var(--radius-sm);
+    }
+    .pass {
+      background-color: var(--success);
+      color: white;
+    }
+    .fail {
+      background-color: var(--danger);
+      color: white;
+    }
+    .info {
+      background-color: var(--accent-light);
+      color: var(--text-primary);
+      padding: 1rem;
+      margin: 1rem 0;
+      border-radius: var(--radius-md);
+    }
+  </style>
+</head>
+<body class="theme-light">
+  <div class="container">
+    <h1>Task 11 Verification: Settings Component</h1>
+    
+    <div class="info">
+      <h2>Test Instructions</h2>
+      <p><strong>This page tests all three subtasks of Task 11:</strong></p>
+      <ul>
+        <li><strong>Subtask 11.1:</strong> Theme toggle functionality</li>
+        <li><strong>Subtask 11.2:</strong> User name customization</li>
+        <li><strong>Subtask 11.3:</strong> Timer duration configuration</li>
+      </ul>
+      <p>Open the browser console to see detailed logs. The automated tests will run on page load.</p>
+    </div>
+
+    <!-- Settings Panel (from actual app) -->
+    <section id="settings-section">
+      <button id="theme-toggle" aria-label="Toggle theme"></button>
+      <div id="name-settings"></div>
+      <div id="timer-settings"></div>
+    </section>
+
+    <!-- Greeting Section (to test user name integration) -->
+    <header id="greeting-section">
+      <div id="time-display"></div>
+      <div id="date-display"></div>
+      <h1 id="greeting-message"></h1>
+    </header>
+
+    <!-- Timer Section (to test timer duration integration) -->
+    <section id="timer-section">
+      <div id="timer-display"></div>
+      <div id="timer-controls">
+        <button id="timer-start">Start</button>
+        <button id="timer-pause">Pause</button>
+        <button id="timer-reset">Reset</button>
+      </div>
+    </section>
+
+    <!-- Test Results -->
+    <div id="test-results"></div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    // Wait for components to initialize
+    setTimeout(function() {
+      const resultsDiv = document.getElementById('test-results');
+      const results = [];
+
+      function addTest(name, passed, message) {
+        results.push({ name, passed, message });
+        const testDiv = document.createElement('div');
+        testDiv.className = 'test-section';
+        
+        const title = document.createElement('h3');
+        title.textContent = name;
+        testDiv.appendChild(title);
+        
+        const result = document.createElement('div');
+        result.className = 'test-result ' + (passed ? 'pass' : 'fail');
+        result.textContent = (passed ? '✓ PASS: ' : '✗ FAIL: ') + message;
+        testDiv.appendChild(result);
+        
+        resultsDiv.appendChild(testDiv);
+      }
+
+      console.log('=== Task 11 Verification Tests ===');
+
+      // Test 11.1: Theme Toggle Functionality
+      console.log('\n--- Subtask 11.1: Theme Toggle ---');
+      
+      // Check if SettingsComponent exists
+      const hasSettingsComponent = typeof SettingsComponent !== 'undefined';
+      addTest('11.1.1: SettingsComponent Module Exists', hasSettingsComponent, 
+        hasSettingsComponent ? 'SettingsComponent is defined' : 'SettingsComponent is not defined');
+
+      if (hasSettingsComponent) {
+        // Check if theme toggle button exists
+        const themeToggle = document.getElementById('theme-toggle');
+        const hasThemeToggle = themeToggle !== null;
+        addTest('11.1.2: Theme Toggle Button Exists', hasThemeToggle,
+          hasThemeToggle ? 'Theme toggle button found' : 'Theme toggle button not found');
+
+        // Check initial theme
+        const initialTheme = document.body.classList.contains('theme-light') ? 'light' : 
+                            document.body.classList.contains('theme-dark') ? 'dark' : 'unknown';
+        addTest('11.1.3: Initial Theme Applied', initialTheme !== 'unknown',
+          'Initial theme is: ' + initialTheme);
+
+        // Test theme toggle
+        if (hasThemeToggle) {
+          const beforeToggle = document.body.classList.contains('theme-light');
+          themeToggle.click();
+          setTimeout(function() {
+            const afterToggle = document.body.classList.contains('theme-dark');
+            const toggleWorks = beforeToggle && afterToggle;
+            addTest('11.1.4: Theme Toggle Works', toggleWorks,
+              toggleWorks ? 'Theme switched from light to dark' : 'Theme toggle failed');
+
+            // Check Local Storage persistence
+            const savedSettings = localStorage.getItem('dashboard_settings');
+            const hasSavedTheme = savedSettings && JSON.parse(savedSettings).theme === 'dark';
+            addTest('11.1.5: Theme Persisted to Local Storage', hasSavedTheme,
+              hasSavedTheme ? 'Theme saved to Local Storage' : 'Theme not saved to Local Storage');
+
+            // Toggle back
+            themeToggle.click();
+          }, 100);
+        }
+      }
+
+      // Test 11.2: User Name Customization
+      console.log('\n--- Subtask 11.2: User Name Customization ---');
+      
+      setTimeout(function() {
+        const nameInput = document.getElementById('user-name-input');
+        const hasNameInput = nameInput !== null;
+        addTest('11.2.1: User Name Input Exists', hasNameInput,
+          hasNameInput ? 'User name input field found' : 'User name input field not found');
+
+        if (hasNameInput) {
+          // Test setting user name
+          nameInput.value = 'Test User';
+          const saveButton = document.querySelector('#name-settings button');
+          if (saveButton) {
+            saveButton.click();
+            
+            setTimeout(function() {
+              // Check if greeting updated
+              const greetingMessage = document.getElementById('greeting-message');
+              const greetingText = greetingMessage ? greetingMessage.textContent : '';
+              const hasUserName = greetingText.includes('Test User');
+              addTest('11.2.2: User Name in Greeting', hasUserName,
+                hasUserName ? 'User name appears in greeting: ' + greetingText : 'User name not in greeting');
+
+              // Check Local Storage
+              const savedSettings = localStorage.getItem('dashboard_settings');
+              const savedUserName = savedSettings ? JSON.parse(savedSettings).userName : null;
+              const isPersisted = savedUserName === 'Test User';
+              addTest('11.2.3: User Name Persisted', isPersisted,
+                isPersisted ? 'User name saved to Local Storage' : 'User name not saved');
+
+              // Test clear user name
+              const clearButton = document.querySelectorAll('#name-settings button')[1];
+              if (clearButton) {
+                clearButton.click();
+                
+                setTimeout(function() {
+                  const greetingAfterClear = document.getElementById('greeting-message').textContent;
+                  const isCleared = !greetingAfterClear.includes('Test User');
+                  addTest('11.2.4: User Name Cleared', isCleared,
+                    isCleared ? 'User name removed from greeting' : 'User name still in greeting');
+                }, 100);
+              }
+            }, 100);
+          }
+        }
+      }, 300);
+
+      // Test 11.3: Timer Duration Configuration
+      console.log('\n--- Subtask 11.3: Timer Duration Configuration ---');
+      
+      setTimeout(function() {
+        const timerInput = document.getElementById('timer-duration-input');
+        const hasTimerInput = timerInput !== null;
+        addTest('11.3.1: Timer Duration Input Exists', hasTimerInput,
+          hasTimerInput ? 'Timer duration input field found' : 'Timer duration input field not found');
+
+        if (hasTimerInput) {
+          // Check initial value
+          const initialValue = parseInt(timerInput.value, 10);
+          const hasInitialValue = !isNaN(initialValue) && initialValue >= 1 && initialValue <= 120;
+          addTest('11.3.2: Timer Duration Initial Value', hasInitialValue,
+            hasInitialValue ? 'Initial timer duration: ' + initialValue + ' minutes' : 'Invalid initial value');
+
+          // Test changing duration
+          timerInput.value = '30';
+          timerInput.dispatchEvent(new Event('change'));
+          
+          setTimeout(function() {
+            // Check if timer display updated
+            const timerDisplay = document.getElementById('timer-display');
+            const displayText = timerDisplay ? timerDisplay.textContent : '';
+            const isThirtyMinutes = displayText === '30:00';
+            addTest('11.3.3: Timer Duration Updated', isThirtyMinutes,
+              isThirtyMinutes ? 'Timer display shows 30:00' : 'Timer display: ' + displayText);
+
+            // Check Local Storage
+            const savedSettings = localStorage.getItem('dashboard_settings');
+            const savedDuration = savedSettings ? JSON.parse(savedSettings).timerDuration : null;
+            const isPersisted = savedDuration === 30;
+            addTest('11.3.4: Timer Duration Persisted', isPersisted,
+              isPersisted ? 'Timer duration saved to Local Storage' : 'Timer duration not saved');
+
+            // Test validation (invalid value)
+            timerInput.value = '150'; // Out of range
+            timerInput.dispatchEvent(new Event('change'));
+            
+            setTimeout(function() {
+              const afterInvalid = parseInt(timerInput.value, 10);
+              const validationWorks = afterInvalid === 30; // Should revert to previous valid value
+              addTest('11.3.5: Timer Duration Validation', validationWorks,
+                validationWorks ? 'Invalid value rejected, reverted to 30' : 'Validation failed');
+
+              // Summary
+              console.log('\n=== Test Summary ===');
+              const totalTests = results.length;
+              const passedTests = results.filter(r => r.passed).length;
+              console.log('Total Tests: ' + totalTests);
+              console.log('Passed: ' + passedTests);
+              console.log('Failed: ' + (totalTests - passedTests));
+              
+              const summaryDiv = document.createElement('div');
+              summaryDiv.className = 'test-section';
+              summaryDiv.innerHTML = '<h3>Test Summary</h3>' +
+                '<div class="test-result ' + (passedTests === totalTests ? 'pass' : 'fail') + '">' +
+                'Passed: ' + passedTests + ' / ' + totalTests + ' tests' +
+                '</div>';
+              resultsDiv.appendChild(summaryDiv);
+            }, 200);
+          }, 200);
+        }
+      }, 600);
+
+    }, 500);
+  </script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task 3 Verification - Utility Functions & Storage Manager</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    h1 {
+      color: #333;
+      border-bottom: 3px solid #4a90e2;
+      padding-bottom: 10px;
+    }
+    h2 {
+      color: #4a90e2;
+      margin-top: 30px;
+    }
+    .demo-section {
+      background-color: white;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .demo-item {
+      margin: 15px 0;
+      padding: 10px;
+      background-color: #f9f9f9;
+      border-left: 4px solid #4a90e2;
+    }
+    .demo-label {
+      font-weight: bold;
+      color: #555;
+    }
+    .demo-result {
+      font-family: 'Courier New', monospace;
+      color: #2d7a2d;
+      margin-top: 5px;
+    }
+    button {
+      background-color: #4a90e2;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    button:hover {
+      background-color: #357abd;
+    }
+    .success {
+      color: #2d7a2d;
+      font-weight: bold;
+    }
+    .error {
+      color: #d32f2f;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Task 3 Verification: Utility Functions & Storage Manager</h1>
+
+  <div class="demo-section">
+    <h2>Utils.generateId()</h2>
+    <div class="demo-item">
+      <div class="demo-label">Generated IDs:</div>
+      <div class="demo-result" id="id-demo"></div>
+    </div>
+    <button onclick="testGenerateId()">Generate New IDs</button>
+  </div>
+
+  <div class="demo-section">
+    <h2>Utils.validateURL()</h2>
+    <div class="demo-item">
+      <div class="demo-label">Test Cases:</div>
+      <div class="demo-result" id="url-demo"></div>
+    </div>
+    <button onclick="testValidateURL()">Test URL Validation</button>
+  </div>
+
+  <div class="demo-section">
+    <h2>Utils.sanitizeInput()</h2>
+    <div class="demo-item">
+      <div class="demo-label">Test Cases:</div>
+      <div class="demo-result" id="sanitize-demo"></div>
+    </div>
+    <button onclick="testSanitizeInput()">Test Input Sanitization</button>
+  </div>
+
+  <div class="demo-section">
+    <h2>StorageManager</h2>
+    <div class="demo-item">
+      <div class="demo-label">Storage Operations:</div>
+      <div class="demo-result" id="storage-demo"></div>
+    </div>
+    <button onclick="testStorageManager()">Test Storage Manager</button>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    function testGenerateId() {
+      const output = document.getElementById('id-demo');
+      const ids = [];
+      for (let i = 0; i < 5; i++) {
+        ids.push(Utils.generateId());
+      }
+      output.innerHTML = ids.map((id, i) => `ID ${i + 1}: ${id}`).join('<br>');
+    }
+
+    function testValidateURL() {
+      const output = document.getElementById('url-demo');
+      const testCases = [
+        { input: 'example.com', expected: 'https://example.com' },
+        { input: 'https://github.com', expected: 'https://github.com' },
+        { input: 'http://test.com/path', expected: 'http://test.com/path' },
+        { input: 'www.google.com', expected: 'https://www.google.com' },
+        { input: 'not a url', expected: null },
+        { input: '', expected: null }
+      ];
+
+      const results = testCases.map(test => {
+        const result = Utils.validateURL(test.input);
+        const match = JSON.stringify(result) === JSON.stringify(test.expected);
+        const status = match ? '<span class="success">✓ PASS</span>' : '<span class="error">✗ FAIL</span>';
+        return `${status} Input: "${test.input}" → Result: ${result}`;
+      });
+
+      output.innerHTML = results.join('<br>');
+    }
+
+    function testSanitizeInput() {
+      const output = document.getElementById('sanitize-demo');
+      const testCases = [
+        { input: '  hello world  ', desc: 'Trim whitespace' },
+        { input: '<script>alert("xss")</script>', desc: 'Escape HTML tags' },
+        { input: 'Tom & Jerry', desc: 'Escape ampersand' },
+        { input: "It's a test", desc: 'Escape single quotes' },
+        { input: '<div class="test">Content</div>', desc: 'Escape complex HTML' }
+      ];
+
+      const results = testCases.map(test => {
+        const result = Utils.sanitizeInput(test.input);
+        return `<strong>${test.desc}:</strong><br>Input: "${test.input}"<br>Output: "${result}"`;
+      });
+
+      output.innerHTML = results.join('<br><br>');
+    }
+
+    function testStorageManager() {
+      const output = document.getElementById('storage-demo');
+      const results = [];
+
+      // Test 1: Check availability
+      const isAvailable = StorageManager.isAvailable();
+      results.push(`Storage Available: ${isAvailable ? '<span class="success">✓ YES</span>' : '<span class="error">✗ NO</span>'}`);
+
+      // Test 2: Storage keys
+      results.push(`<br><strong>Storage Keys:</strong>`);
+      results.push(`- TASKS: ${StorageManager.KEYS.TASKS}`);
+      results.push(`- QUICKLINKS: ${StorageManager.KEYS.QUICKLINKS}`);
+      results.push(`- SETTINGS: ${StorageManager.KEYS.SETTINGS}`);
+
+      // Test 3: Save and load simple data
+      const testData1 = { name: 'Test User', value: 123 };
+      const saveResult1 = StorageManager.save('test_simple', testData1);
+      const loadResult1 = StorageManager.load('test_simple');
+      const match1 = JSON.stringify(testData1) === JSON.stringify(loadResult1);
+      results.push(`<br><strong>Simple Data Test:</strong>`);
+      results.push(`Save: ${saveResult1 ? '<span class="success">✓</span>' : '<span class="error">✗</span>'}`);
+      results.push(`Load Match: ${match1 ? '<span class="success">✓</span>' : '<span class="error">✗</span>'}`);
+
+      // Test 4: Save and load array data
+      const testData2 = [
+        { id: '1', description: 'Task 1', completed: false },
+        { id: '2', description: 'Task 2', completed: true }
+      ];
+      StorageManager.save('test_array', testData2);
+      const loadResult2 = StorageManager.load('test_array');
+      const match2 = JSON.stringify(testData2) === JSON.stringify(loadResult2);
+      results.push(`<br><strong>Array Data Test:</strong>`);
+      results.push(`Load Match: ${match2 ? '<span class="success">✓</span>' : '<span class="error">✗</span>'}`);
+
+      // Test 5: Load non-existent key
+      const loadResult3 = StorageManager.load('non_existent_key');
+      results.push(`<br><strong>Non-existent Key Test:</strong>`);
+      results.push(`Result: ${loadResult3 === null ? '<span class="success">✓ null (correct)</span>' : '<span class="error">✗ unexpected value</span>'}`);
+
+      // Cleanup
+      localStorage.removeItem('test_simple');
+      localStorage.removeItem('test_array');
+
+      output.innerHTML = results.join('<br>');
+    }
+
+    // Run all tests on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      testGenerateId();
+      testValidateURL();
+      testSanitizeInput();
+      testStorageManager();
+    });
+  </script>
+</body>
+</html>

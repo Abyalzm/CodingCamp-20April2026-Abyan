@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task 7 - Timer Component Tests</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    h1 {
+      color: #333;
+    }
+    .test-section {
+      background: white;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .timer-demo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 20px;
+      background: #f9f9f9;
+      border-radius: 8px;
+    }
+    #timer-display {
+      font-size: 48px;
+      font-weight: bold;
+      color: #333;
+      font-family: 'Courier New', monospace;
+    }
+    #timer-controls {
+      display: flex;
+      gap: 10px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background-color: #4a90e2;
+      color: white;
+      transition: background-color 0.2s;
+    }
+    button:hover {
+      background-color: #357abd;
+    }
+    .duration-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    input[type="number"] {
+      padding: 8px;
+      font-size: 16px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      width: 100px;
+    }
+    #test-results {
+      background: #f0f0f0;
+      padding: 15px;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      white-space: pre-wrap;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <h1>Task 7: Timer Component Tests</h1>
+  
+  <div class="test-section">
+    <h2>Manual Timer Demo</h2>
+    <div class="timer-demo">
+      <section id="timer-section">
+        <div id="timer-display">25:00</div>
+        <div id="timer-controls">
+          <button id="timer-start">Start</button>
+          <button id="timer-pause">Pause</button>
+          <button id="timer-reset">Reset</button>
+        </div>
+      </section>
+      
+      <div class="duration-controls">
+        <label for="duration-input">Duration (minutes):</label>
+        <input type="number" id="duration-input" min="1" max="120" value="25">
+        <button id="set-duration-btn">Set Duration</button>
+      </div>
+    </div>
+  </div>
+  
+  <div class="test-section">
+    <h2>Automated Test Results</h2>
+    <div id="test-results">Running tests...</div>
+  </div>
+
+  <!-- Load application code -->
+  <script src="js/app.js"></script>
+  
+  <!-- Load and run tests -->
+  <script src="js/timer.test.js"></script>
+  
+  <script>
+    // Capture console output for display
+    const testResults = document.getElementById('test-results');
+    const originalLog = console.log;
+    const originalError = console.error;
+    
+    console.log = function(...args) {
+      testResults.textContent += args.join(' ') + '\n';
+      originalLog.apply(console, args);
+    };
+    
+    console.error = function(...args) {
+      testResults.textContent += args.join(' ') + '\n';
+      originalError.apply(console, args);
+    };
+    
+    // Set up duration control
+    document.getElementById('set-duration-btn').addEventListener('click', function() {
+      const durationInput = document.getElementById('duration-input');
+      const duration = parseInt(durationInput.value, 10);
+      
+      if (duration >= 1 && duration <= 120) {
+        TimerComponent.setDuration(duration);
+        console.log(`Duration set to ${duration} minutes`);
+      } else {
+        console.error('Duration must be between 1 and 120 minutes');
+      }
+    });
+  </script>
+</body>
+</html>

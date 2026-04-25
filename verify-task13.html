@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task 13: XSS Prevention Verification</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    h1 {
+      color: #333;
+      border-bottom: 3px solid #4a90e2;
+      padding-bottom: 10px;
+    }
+    h2 {
+      color: #555;
+      margin-top: 30px;
+      border-bottom: 2px solid #ddd;
+      padding-bottom: 5px;
+    }
+    .test-section {
+      background: white;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .test-case {
+      margin: 15px 0;
+      padding: 15px;
+      border-left: 4px solid #ddd;
+      background: #f9f9f9;
+    }
+    .test-case.pass {
+      border-left-color: #4caf50;
+      background: #f1f8f4;
+    }
+    .test-case.fail {
+      border-left-color: #f44336;
+      background: #fef1f0;
+    }
+    .test-title {
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    .test-input {
+      background: #fff;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      margin: 5px 0;
+      font-family: monospace;
+      word-break: break-all;
+    }
+    .test-result {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 4px;
+    }
+    .pass-indicator {
+      color: #4caf50;
+      font-weight: bold;
+    }
+    .fail-indicator {
+      color: #f44336;
+      font-weight: bold;
+    }
+    .summary {
+      background: #e3f2fd;
+      padding: 20px;
+      border-radius: 8px;
+      margin-top: 30px;
+      border: 2px solid #2196f3;
+    }
+    .summary h2 {
+      margin-top: 0;
+      color: #1976d2;
+      border: none;
+    }
+    .stats {
+      display: flex;
+      gap: 30px;
+      margin-top: 15px;
+    }
+    .stat {
+      font-size: 18px;
+    }
+    .stat-label {
+      font-weight: bold;
+    }
+    button {
+      background: #4a90e2;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      margin: 10px 5px;
+    }
+    button:hover {
+      background: #357abd;
+    }
+    .manual-test {
+      background: #fff3cd;
+      border: 2px solid #ffc107;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 20px 0;
+    }
+    .manual-test h3 {
+      margin-top: 0;
+      color: #856404;
+    }
+  </style>
+</head>
+<body>
+  <h1>Task 13: XSS Prevention Verification</h1>
+  <p><strong>Requirements:</strong> NFR-1, Security Considerations</p>
+  <p><strong>Objective:</strong> Verify that all user input is properly sanitized and XSS attacks are prevented.</p>
+
+  <div class="manual-test">
+    <h3>⚠️ Manual Testing Required</h3>
+    <p>After running the automated tests below, please manually test the following in the main application:</p>
+    <ol>
+      <li>Try adding a task with: <code>&lt;script&gt;alert('xss')&lt;/script&gt;</code></li>
+      <li>Try adding a quick link with name: <code>&lt;img src=x onerror="alert('xss')"&gt;</code></li>
+      <li>Try adding a quick link with URL: <code>javascript:alert('xss')</code></li>
+      <li>Try setting user name to: <code>&lt;b&gt;Bold Name&lt;/b&gt;</code></li>
+      <li>Verify that all inputs are displayed as plain text (HTML is escaped)</li>
+      <li>Verify that dangerous URLs are rejected</li>
+    </ol>
+  </div>
+
+  <button onclick="runAllTests()">Run All Tests</button>
+  <button onclick="location.reload()">Reset</button>
+
+  <div id="test-results"></div>
+
+  <div class="summary" id="summary" style="display: none;">
+    <h2>Test Summary</h2>
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-label">Total:</span>
+        <span id="total-tests">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label pass-indicator">Passed:</span>
+        <span id="passed-tests">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label fail-indicator">Failed:</span>
+        <span id="failed-tests">0</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    let totalTests = 0;
+    let passedTests = 0;
+    let failedTests = 0;
+
+    function runTest(title, testFn) {
+      totalTests++;
+      const testCase = document.createElement('div');
+      testCase.className = 'test-case';
+      
+      const testTitle = document.createElement('div');
+      testTitle.className = 'test-title';
+      testTitle.textContent = title;
+      testCase.appendChild(testTitle);
+
+      try {
+        const result = testFn();
+        if (result.pass) {
+          testCase.classList.add('pass');
+          passedTests++;
+          
+          const indicator = document.createElement('div');
+          indicator.className = 'pass-indicator';
+          indicator.textContent = '✓ PASS';
+          testCase.appendChild(indicator);
+        } else {
+          testCase.classList.add('fail');
+          failedTests++;
+          
+          const indicator = document.createElement('div');
+          indicator.className = 'fail-indicator';
+          indicator.textContent = '✗ FAIL';
+          testCase.appendChild(indicator);
+        }
+
+        if (result.input) {
+          const input = document.createElement('div');
+          input.className = 'test-input';
+          input.textContent = 'Input: ' + result.input;
+          testCase.appendChild(input);
+        }
+
+        if (result.output) {
+          const output = document.createElement('div');
+          output.className = 'test-input';
+          output.textContent = 'Output: ' + result.output;
+          testCase.appendChild(output);
+        }
+
+        if (result.message) {
+          const message = document.createElement('div');
+          message.className = 'test-result';
+          message.textContent = result.message;
+          testCase.appendChild(message);
+        }
+      } catch (error) {
+        testCase.classList.add('fail');
+        failedTests++;
+        
+        const indicator = document.createElement('div');
+        indicator.className = 'fail-indicator';
+        indicator.textContent = '✗ FAIL (Exception)';
+        testCase.appendChild(indicator);
+
+        const errorMsg = document.createElement('div');
+        errorMsg.className = 'test-result';
+        errorMsg.textContent = 'Error: ' + error.message;
+        testCase.appendChild(errorMsg);
+      }
+
+      return testCase;
+    }
+
+    function runAllTests() {
+      totalTests = 0;
+      passedTests = 0;
+      failedTests = 0;
+
+      const resultsDiv = document.getElementById('test-results');
+      resultsDiv.innerHTML = '';
+
+      // Test Suite 1: Utils.sanitizeInput()
+      const suite1 = document.createElement('div');
+      suite1.className = 'test-section';
+      suite1.innerHTML = '<h2>Test Suite 1: Utils.sanitizeInput() - HTML Escaping</h2>';
+      
+      suite1.appendChild(runTest('Should escape script tag', () => {
+        const input = '<script>alert("xss")</script>';
+        const output = Utils.sanitizeInput(input);
+        const pass = output.includes('&lt;script&gt;') && !output.includes('<script>');
+        return { pass, input, output, message: pass ? 'Script tag properly escaped' : 'Script tag not escaped' };
+      }));
+
+      suite1.appendChild(runTest('Should escape img tag with onerror', () => {
+        const input = '<img src=x onerror="alert(\'xss\')">';
+        const output = Utils.sanitizeInput(input);
+        const pass = output.includes('&lt;img') && !output.includes('<img');
+        return { pass, input, output, message: pass ? 'Img tag properly escaped' : 'Img tag not escaped' };
+      }));
+
+      suite1.appendChild(runTest('Should escape HTML entities', () => {
+        const input = '<b>Bold</b> & "quoted"';
+        const output = Utils.sanitizeInput(input);
+        const pass = output.includes('&lt;b&gt;') && output.includes('&amp;') && output.includes('&quot;');
+        return { pass, input, output, message: pass ? 'All HTML entities escaped' : 'Some entities not escaped' };
+      }));
+
+      suite1.appendChild(runTest('Should handle normal text', () => {
+        const input = 'Normal text without HTML';
+        const output = Utils.sanitizeInput(input);
+        const pass = output === input;
+        return { pass, input, output, message: pass ? 'Normal text preserved' : 'Normal text modified' };
+      }));
+
+      resultsDiv.appendChild(suite1);
+
+      // Test Suite 2: Utils.validateURL()
+      const suite2 = document.createElement('div');
+      suite2.className = 'test-section';
+      suite2.innerHTML = '<h2>Test Suite 2: Utils.validateURL() - Dangerous Protocol Blocking</h2>';
+
+      suite2.appendChild(runTest('Should block javascript: protocol', () => {
+        const input = 'javascript:alert("xss")';
+        const output = Utils.validateURL(input);
+        const pass = output === null;
+        return { pass, input, output: output || 'null (blocked)', message: pass ? 'javascript: protocol blocked' : 'javascript: protocol NOT blocked!' };
+      }));
+
+      suite2.appendChild(runTest('Should block data: protocol', () => {
+        const input = 'data:text/html,<script>alert("xss")</script>';
+        const output = Utils.validateURL(input);
+        const pass = output === null;
+        return { pass, input, output: output || 'null (blocked)', message: pass ? 'data: protocol blocked' : 'data: protocol NOT blocked!' };
+      }));
+
+      suite2.appendChild(runTest('Should block vbscript: protocol', () => {
+        const input = 'vbscript:msgbox("xss")';
+        const output = Utils.validateURL(input);
+        const pass = output === null;
+        return { pass, input, output: output || 'null (blocked)', message: pass ? 'vbscript: protocol blocked' : 'vbscript: protocol NOT blocked!' };
+      }));
+
+      suite2.appendChild(runTest('Should block file: protocol', () => {
+        const input = 'file:///etc/passwd';
+        const output = Utils.validateURL(input);
+        const pass = output === null;
+        return { pass, input, output: output || 'null (blocked)', message: pass ? 'file: protocol blocked' : 'file: protocol NOT blocked!' };
+      }));
+
+      suite2.appendChild(runTest('Should accept valid HTTPS URL', () => {
+        const input = 'https://example.com';
+        const output = Utils.validateURL(input);
+        const pass = output === 'https://example.com';
+        return { pass, input, output, message: pass ? 'Valid HTTPS URL accepted' : 'Valid URL rejected' };
+      }));
+
+      suite2.appendChild(runTest('Should add https:// to URL without protocol', () => {
+        const input = 'example.com';
+        const output = Utils.validateURL(input);
+        const pass = output === 'https://example.com';
+        return { pass, input, output, message: pass ? 'Protocol added correctly' : 'Protocol not added' };
+      }));
+
+      resultsDiv.appendChild(suite2);
+
+      // Test Suite 3: StateManager.addTask()
+      const suite3 = document.createElement('div');
+      suite3.className = 'test-section';
+      suite3.innerHTML = '<h2>Test Suite 3: StateManager.addTask() - Task Sanitization</h2>';
+
+      suite3.appendChild(runTest('Should sanitize task with script tag', () => {
+        const input = '<script>alert("xss")</script>';
+        const task = StateManager.addTask(input);
+        const pass = task && task.description.includes('&lt;script&gt;') && !task.description.includes('<script>');
+        StateManager.deleteTask(task.id); // Cleanup
+        return { pass, input, output: task ? task.description : 'null', message: pass ? 'Task description sanitized' : 'Task description NOT sanitized!' };
+      }));
+
+      suite3.appendChild(runTest('Should sanitize task with HTML', () => {
+        const input = '<b>Bold task</b>';
+        const task = StateManager.addTask(input);
+        const pass = task && task.description.includes('&lt;b&gt;') && !task.description.includes('<b>');
+        StateManager.deleteTask(task.id); // Cleanup
+        return { pass, input, output: task ? task.description : 'null', message: pass ? 'HTML tags escaped' : 'HTML tags NOT escaped!' };
+      }));
+
+      suite3.appendChild(runTest('Should preserve normal task text', () => {
+        const input = 'Normal task description';
+        const task = StateManager.addTask(input);
+        const pass = task && task.description === input;
+        StateManager.deleteTask(task.id); // Cleanup
+        return { pass, input, output: task ? task.description : 'null', message: pass ? 'Normal text preserved' : 'Normal text modified' };
+      }));
+
+      resultsDiv.appendChild(suite3);
+
+      // Test Suite 4: StateManager.addQuickLink()
+      const suite4 = document.createElement('div');
+      suite4.className = 'test-section';
+      suite4.innerHTML = '<h2>Test Suite 4: StateManager.addQuickLink() - Quick Link Sanitization</h2>';
+
+      suite4.appendChild(runTest('Should sanitize quick link name', () => {
+        const input = '<script>alert("xss")</script>';
+        const link = StateManager.addQuickLink(input, 'https://example.com');
+        const pass = link && link.name.includes('&lt;script&gt;') && !link.name.includes('<script>');
+        if (link) StateManager.deleteQuickLink(link.id); // Cleanup
+        return { pass, input, output: link ? link.name : 'null', message: pass ? 'Link name sanitized' : 'Link name NOT sanitized!' };
+      }));
+
+      suite4.appendChild(runTest('Should block javascript: URL', () => {
+        const input = 'javascript:alert("xss")';
+        const link = StateManager.addQuickLink('Test', input);
+        const pass = link === null;
+        return { pass, input, output: link ? link.url : 'null (blocked)', message: pass ? 'Dangerous URL blocked' : 'Dangerous URL NOT blocked!' };
+      }));
+
+      suite4.appendChild(runTest('Should accept valid quick link', () => {
+        const link = StateManager.addQuickLink('Google', 'https://google.com');
+        const pass = link && link.name === 'Google' && link.url === 'https://google.com';
+        if (link) StateManager.deleteQuickLink(link.id); // Cleanup
+        return { pass, input: 'Google, https://google.com', output: link ? `${link.name}, ${link.url}` : 'null', message: pass ? 'Valid link accepted' : 'Valid link rejected' };
+      }));
+
+      resultsDiv.appendChild(suite4);
+
+      // Test Suite 5: StateManager.updateSettings()
+      const suite5 = document.createElement('div');
+      suite5.className = 'test-section';
+      suite5.innerHTML = '<h2>Test Suite 5: StateManager.updateSettings() - User Name Sanitization</h2>';
+
+      suite5.appendChild(runTest('Should sanitize user name with script tag', () => {
+        const input = '<script>alert("xss")</script>';
+        const settings = StateManager.updateSettings({ userName: input });
+        const pass = settings && settings.userName.includes('&lt;script&gt;') && !settings.userName.includes('<script>');
+        StateManager.updateSettings({ userName: null }); // Cleanup
+        return { pass, input, output: settings ? settings.userName : 'null', message: pass ? 'User name sanitized' : 'User name NOT sanitized!' };
+      }));
+
+      suite5.appendChild(runTest('Should sanitize user name with HTML', () => {
+        const input = '<b>John</b>';
+        const settings = StateManager.updateSettings({ userName: input });
+        const pass = settings && settings.userName.includes('&lt;b&gt;') && !settings.userName.includes('<b>');
+        StateManager.updateSettings({ userName: null }); // Cleanup
+        return { pass, input, output: settings ? settings.userName : 'null', message: pass ? 'HTML tags escaped' : 'HTML tags NOT escaped!' };
+      }));
+
+      suite5.appendChild(runTest('Should preserve normal user name', () => {
+        const input = 'John Doe';
+        const settings = StateManager.updateSettings({ userName: input });
+        const pass = settings && settings.userName === input;
+        StateManager.updateSettings({ userName: null }); // Cleanup
+        return { pass, input, output: settings ? settings.userName : 'null', message: pass ? 'Normal name preserved' : 'Normal name modified' };
+      }));
+
+      resultsDiv.appendChild(suite5);
+
+      // Show summary
+      document.getElementById('total-tests').textContent = totalTests;
+      document.getElementById('passed-tests').textContent = passedTests;
+      document.getElementById('failed-tests').textContent = failedTests;
+      document.getElementById('summary').style.display = 'block';
+
+      // Scroll to top
+      window.scrollTo(0, 0);
+    }
+  </script>
+</body>
+</html>

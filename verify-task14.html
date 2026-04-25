@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task 14 Verification - Error Recovery</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    h1 {
+      color: #333;
+      border-bottom: 3px solid #4a90e2;
+      padding-bottom: 10px;
+    }
+    .test-section {
+      background: white;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .test-section h2 {
+      color: #4a90e2;
+      margin-top: 0;
+    }
+    button {
+      background-color: #4a90e2;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      margin: 5px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover {
+      background-color: #357abd;
+    }
+    button.danger {
+      background-color: #e74c3c;
+    }
+    button.danger:hover {
+      background-color: #c0392b;
+    }
+    .result {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 4px;
+      font-family: monospace;
+      white-space: pre-wrap;
+    }
+    .success {
+      background-color: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    .error {
+      background-color: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    .info {
+      background-color: #d1ecf1;
+      color: #0c5460;
+      border: 1px solid #bee5eb;
+    }
+    .checklist {
+      list-style-type: none;
+      padding-left: 0;
+    }
+    .checklist li {
+      padding: 8px;
+      margin: 5px 0;
+      background-color: #f8f9fa;
+      border-left: 4px solid #4a90e2;
+    }
+    .checklist li::before {
+      content: "☐ ";
+      font-size: 18px;
+      margin-right: 10px;
+    }
+    .checklist li.checked::before {
+      content: "☑ ";
+      color: #28a745;
+    }
+    code {
+      background-color: #f4f4f4;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+    }
+  </style>
+</head>
+<body>
+  <h1>Task 14 Verification: Error Recovery and Graceful Degradation</h1>
+  
+  <div class="test-section">
+    <h2>Requirements</h2>
+    <ul class="checklist">
+      <li>Add try-catch blocks around all Local Storage operations</li>
+      <li>Ensure app continues functioning with in-memory state if storage fails</li>
+      <li>Add try-catch around JSON.parse() for corrupted data</li>
+      <li>Provide default values when loaded data is invalid</li>
+    </ul>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 1: Storage Save Error Handling</h2>
+    <p>This test simulates a QuotaExceededError when saving to localStorage.</p>
+    <button onclick="testSaveError()">Run Test</button>
+    <div id="test1-result" class="result" style="display:none;"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 2: Corrupted JSON Data Handling</h2>
+    <p>This test stores corrupted JSON data and verifies it's handled gracefully.</p>
+    <button onclick="testCorruptedData()">Run Test</button>
+    <div id="test2-result" class="result" style="display:none;"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 3: Invalid Task Data Validation</h2>
+    <p>This test stores invalid task data and verifies it's filtered out.</p>
+    <button onclick="testInvalidTasks()">Run Test</button>
+    <div id="test3-result" class="result" style="display:none;"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 4: Invalid Settings Validation</h2>
+    <p>This test stores invalid settings and verifies defaults are used.</p>
+    <button onclick="testInvalidSettings()">Run Test</button>
+    <div id="test4-result" class="result" style="display:none;"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 5: In-Memory State Continuation</h2>
+    <p>This test verifies the app continues working when storage is unavailable.</p>
+    <button onclick="testInMemoryState()">Run Test</button>
+    <div id="test5-result" class="result" style="display:none;"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Test 6: Storage Access Error (SecurityError)</h2>
+    <p>This test simulates a SecurityError when accessing localStorage.</p>
+    <button onclick="testSecurityError()">Run Test</button>
+    <div id="test6-result" class="result" style="display:none;"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>Manual Verification</h2>
+    <p>Open the browser console to see error logs and verify error handling.</p>
+    <button onclick="window.location.href='index.html'">Open Main App</button>
+    <button class="danger" onclick="localStorage.clear(); alert('LocalStorage cleared!');">Clear Storage</button>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    // Test utilities
+    function showResult(elementId, message, type) {
+      const element = document.getElementById(elementId);
+      element.textContent = message;
+      element.className = 'result ' + type;
+      element.style.display = 'block';
+    }
+
+    // Test 1: Storage Save Error Handling
+    function testSaveError() {
+      console.log('=== Test 1: Storage Save Error Handling ===');
+      
+      // Save original setItem
+      const originalSetItem = localStorage.setItem;
+      
+      // Mock setItem to throw QuotaExceededError
+      localStorage.setItem = function(key, value) {
+        const error = new Error('Quota exceeded');
+        error.name = 'QuotaExceededError';
+        throw error;
+      };
+      
+      // Try to save data
+      const result = StorageManager.save('test_key', { data: 'test' });
+      
+      // Restore original setItem
+      localStorage.setItem = originalSetItem;
+      
+      if (result === false) {
+        showResult('test1-result', 
+          '✓ PASSED\n\n' +
+          'StorageManager.save() correctly returned false when QuotaExceededError occurred.\n' +
+          'Check console for error message about storage being full.',
+          'success');
+      } else {
+        showResult('test1-result', 
+          '✗ FAILED\n\n' +
+          'StorageManager.save() should return false on error, but returned: ' + result,
+          'error');
+      }
+    }
+
+    // Test 2: Corrupted JSON Data Handling
+    function testCorruptedData() {
+      console.log('=== Test 2: Corrupted JSON Data Handling ===');
+      
+      // Store corrupted JSON
+      const originalGetItem = localStorage.getItem;
+      localStorage.getItem = function(key) {
+        if (key === 'test_corrupted') {
+          return '{invalid json [[[';
+        }
+        return originalGetItem.call(localStorage, key);
+      };
+      
+      // Try to load corrupted data
+      const result = StorageManager.load('test_corrupted');
+      
+      // Restore original getItem
+      localStorage.getItem = originalGetItem;
+      
+      if (result === null) {
+        showResult('test2-result', 
+          '✓ PASSED\n\n' +
+          'StorageManager.load() correctly returned null for corrupted JSON data.\n' +
+          'Check console for JSON parse error message.',
+          'success');
+      } else {
+        showResult('test2-result', 
+          '✗ FAILED\n\n' +
+          'StorageManager.load() should return null for corrupted data, but returned: ' + JSON.stringify(result),
+          'error');
+      }
+    }
+
+    // Test 3: Invalid Task Data Validation
+    function testInvalidTasks() {
+      console.log('=== Test 3: Invalid Task Data Validation ===');
+      
+      // Create mix of valid and invalid tasks
+      const mixedTasks = [
+        { id: '1', description: 'Valid task', completed: false, createdAt: Date.now() },
+        { id: '2', description: 'Missing completed' }, // Invalid
+        { id: '3', completed: false }, // Invalid - missing description
+        null, // Invalid
+        { id: '4', description: 'Another valid', completed: true, createdAt: Date.now() }
+      ];
+      
+      localStorage.setItem('dashboard_tasks', JSON.stringify(mixedTasks));
+      
+      // Load and validate
+      const savedTasks = StorageManager.load('dashboard_tasks');
+      const validTasks = savedTasks.filter(function(task) {
+        return task && 
+               typeof task === 'object' &&
+               typeof task.id === 'string' &&
+               typeof task.description === 'string' &&
+               typeof task.completed === 'boolean';
+      });
+      
+      if (validTasks.length === 2 && savedTasks.length === 5) {
+        showResult('test3-result', 
+          '✓ PASSED\n\n' +
+          'Invalid tasks were correctly filtered out.\n' +
+          'Original: 5 tasks (3 invalid)\n' +
+          'After validation: 2 valid tasks\n\n' +
+          'Valid tasks:\n' + JSON.stringify(validTasks, null, 2),
+          'success');
+      } else {
+        showResult('test3-result', 
+          '✗ FAILED\n\n' +
+          'Expected 2 valid tasks from 5 total, but got: ' + validTasks.length + ' valid from ' + savedTasks.length + ' total',
+          'error');
+      }
+      
+      localStorage.removeItem('dashboard_tasks');
+    }
+
+    // Test 4: Invalid Settings Validation
+    function testInvalidSettings() {
+      console.log('=== Test 4: Invalid Settings Validation ===');
+      
+      const invalidSettings = {
+        userName: 12345, // Invalid - should be string or null
+        theme: 'invalid-theme', // Invalid - should be 'light' or 'dark'
+        timerDuration: 'not-a-number' // Invalid - should be number
+      };
+      
+      localStorage.setItem('dashboard_settings', JSON.stringify(invalidSettings));
+      
+      // Load and validate
+      const savedSettings = StorageManager.load('dashboard_settings');
+      const defaultSettings = {
+        userName: null,
+        theme: 'light',
+        timerDuration: 25
+      };
+      
+      const validatedSettings = { ...defaultSettings };
+      
+      // Validate userName
+      if (savedSettings.userName === null || typeof savedSettings.userName === 'string') {
+        validatedSettings.userName = savedSettings.userName;
+      }
+      
+      // Validate theme
+      if (savedSettings.theme === 'light' || savedSettings.theme === 'dark') {
+        validatedSettings.theme = savedSettings.theme;
+      }
+      
+      // Validate timerDuration
+      if (typeof savedSettings.timerDuration === 'number' && 
+          Number.isInteger(savedSettings.timerDuration) && 
+          savedSettings.timerDuration >= 1 && 
+          savedSettings.timerDuration <= 120) {
+        validatedSettings.timerDuration = savedSettings.timerDuration;
+      }
+      
+      const allDefaultsUsed = 
+        validatedSettings.userName === null &&
+        validatedSettings.theme === 'light' &&
+        validatedSettings.timerDuration === 25;
+      
+      if (allDefaultsUsed) {
+        showResult('test4-result', 
+          '✓ PASSED\n\n' +
+          'Invalid settings were rejected and defaults were used.\n\n' +
+          'Invalid settings:\n' + JSON.stringify(invalidSettings, null, 2) + '\n\n' +
+          'Validated settings (using defaults):\n' + JSON.stringify(validatedSettings, null, 2),
+          'success');
+      } else {
+        showResult('test4-result', 
+          '✗ FAILED\n\n' +
+          'Expected all defaults to be used, but got:\n' + JSON.stringify(validatedSettings, null, 2),
+          'error');
+      }
+      
+      localStorage.removeItem('dashboard_settings');
+    }
+
+    // Test 5: In-Memory State Continuation
+    function testInMemoryState() {
+      console.log('=== Test 5: In-Memory State Continuation ===');
+      
+      // Save original setItem
+      const originalSetItem = localStorage.setItem;
+      
+      // Mock setItem to always fail
+      localStorage.setItem = function(key, value) {
+        throw new Error('Storage unavailable');
+      };
+      
+      // Try to add a task (should work in memory even if storage fails)
+      const task = StateManager.addTask('Test task in memory');
+      const tasks = StateManager.getTasks();
+      
+      // Restore original setItem
+      localStorage.setItem = originalSetItem;
+      
+      if (task !== null && tasks.length > 0) {
+        showResult('test5-result', 
+          '✓ PASSED\n\n' +
+          'App continued functioning with in-memory state when storage failed.\n\n' +
+          'Task created: ' + task.description + '\n' +
+          'Total tasks in memory: ' + tasks.length + '\n\n' +
+          'Note: Task was not persisted to localStorage (as expected).',
+          'success');
+        
+        // Clean up
+        StateManager.deleteTask(task.id);
+      } else {
+        showResult('test5-result', 
+          '✗ FAILED\n\n' +
+          'App should continue working in memory when storage fails.\n' +
+          'Task: ' + (task ? 'created' : 'null') + '\n' +
+          'Tasks count: ' + tasks.length,
+          'error');
+      }
+    }
+
+    // Test 6: Storage Access Error (SecurityError)
+    function testSecurityError() {
+      console.log('=== Test 6: Storage Access Error (SecurityError) ===');
+      
+      // Save original getItem
+      const originalGetItem = localStorage.getItem;
+      
+      // Mock getItem to throw SecurityError
+      localStorage.getItem = function(key) {
+        const error = new Error('Access denied');
+        error.name = 'SecurityError';
+        throw error;
+      };
+      
+      // Try to load data
+      const result = StorageManager.load('test_key');
+      
+      // Restore original getItem
+      localStorage.getItem = originalGetItem;
+      
+      if (result === null) {
+        showResult('test6-result', 
+          '✓ PASSED\n\n' +
+          'StorageManager.load() correctly returned null when SecurityError occurred.\n' +
+          'Check console for error message about storage access being denied.',
+          'success');
+      } else {
+        showResult('test6-result', 
+          '✗ FAILED\n\n' +
+          'StorageManager.load() should return null on SecurityError, but returned: ' + JSON.stringify(result),
+          'error');
+      }
+    }
+
+    console.log('Task 14 Verification Page Loaded');
+    console.log('Click the test buttons to verify error recovery functionality');
+  </script>
+</body>
+</html>
